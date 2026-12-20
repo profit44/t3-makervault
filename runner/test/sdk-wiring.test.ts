@@ -81,3 +81,39 @@ test("example payloads evaluate with zero PII leakage", async () => {
   const mVerdict = previewVerifyMilestone(profile, milestone);
   assert.equal(mVerdict.eligible_for_auto_release, true);
 });
+
+import { summarizeActivity, type ActivityRow } from "../src/audit-telemetry.js";
+
+test("activity-log telemetry counts only MakerVault calls and distinct on_behalf_of DIDs", () => {
+  const row = (o: Partial<ActivityRow>): ActivityRow => ({
+    seq_no: 1,
+    timestamp_ms: 0,
+    caller_type: "agent",
+    actor: "did:t3n:agent",
+    on_behalf_of: "did:t3n:buyer-a",
+    contract: "z:tenant:maker-vault",
+    function: "qualify-commission",
+    outcome: "success",
+    ...o,
+  });
+  const snap = summarizeActivity(
+    [
+      row({}),
+      row({ seq_no: 2, function: "verify-milestone-release" }),
+      row({ seq_no: 3, on_behalf_of: "did:t3n:buyer-b" }),
+      row({ seq_no: 4, on_behalf_of: "did:t3n:buyer-c", outcome: "denied" }),
+      row({ seq_no: 5, contract: "tee:user/contracts", function: "user-upsert", on_behalf_of: "did:t3n:other" }),
+    ],
+    "testnet",
+  );
+  assert.equal(snap.totalCalls, 4);
+  assert.equal(snap.successfulCalls, 3);
+  assert.equal(snap.uniqueDids, 2);
+  assert.equal(snap.outcomes.denied, 1);
+});
+
+test("activity-log telemetry reports zero when there are no MakerVault calls", () => {
+  const snap = summarizeActivity([], "testnet");
+  assert.equal(snap.uniqueDids, 0);
+  assert.equal(snap.totalCalls, 0);
+});

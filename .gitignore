@@ -2,3 +2,7 @@ node_modules/
 .env
 contract/target/
 *.log
+runner/.env
+*.env
+!.env.example
+!runner/.env.example

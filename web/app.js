@@ -145,8 +145,8 @@ async function loadStatus() {
     document.getElementById("pill-mode").textContent = `Mode: ${t.mode} (${t.env})`;
     document.getElementById("pill-dids").textContent = `Live T3N Unique DIDs: ${t.uniqueDids}`;
     document.getElementById("m-dids").textContent = String(t.uniqueDids);
-    document.getElementById("m-batches").textContent = String(t.totalBatches);
-    document.getElementById("m-events").textContent = String(t.totalEvents);
+    document.getElementById("m-batches").textContent = String(t.totalCalls);
+    document.getElementById("m-events").textContent = String(t.successfulCalls);
     if (data.wasmBytes > 0) {
       document.getElementById("m-wasm").textContent = `${Math.round(data.wasmBytes / 1024)} KB`;
     }

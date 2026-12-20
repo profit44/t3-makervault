@@ -34,32 +34,50 @@ async function main() {
     : undefined;
 
   if (!contractId) {
-    const reg = await tenant.contracts.register({
-      tail: CONTRACT_TAIL,
-      version: CONTRACT_VERSION,
-      wasm: new Uint8Array(wasm),
-    });
-    contractId = reg.contract_id;
-    console.log(`Registered ${contractName}@${CONTRACT_VERSION} as contract_id=${contractId}`);
+    try {
+      const reg = await tenant.contracts.register({
+        tail: CONTRACT_TAIL,
+        version: CONTRACT_VERSION,
+        wasm: new Uint8Array(wasm),
+      });
+      contractId = reg.contract_id;
+      console.log(`Registered ${contractName}@${CONTRACT_VERSION} as contract_id=${contractId}`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      // Safe to re-run: this version is already registered.
+      if (!/not higher than current version|already registered/i.test(msg)) throw err;
+      console.log(
+        `${contractName}@${CONTRACT_VERSION} is already registered. Terminal 3 only returns contract_id from register, ` +
+          "so set T3N_CONTRACT_ID in runner/.env (printed on the first successful registration) to update the map ACL.",
+      );
+    }
   } else {
     console.log(`Using existing T3N_CONTRACT_ID=${contractId}`);
   }
 
   // 2. Provision private KV map accessible ONLY to this TEE contract
-  try {
-    await tenant.maps.create({
-      tail: CONTRACT_TAIL,
-      visibility: "private",
-      readers: { only: [contractId] },
-      writers: { only: [contractId] },
-    });
-    console.log(`Created private KV map z:...:${CONTRACT_TAIL} scoped strictly to contract ${contractId}`);
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    if (msg.toLowerCase().includes("already exists")) {
-      console.log(`KV map ${CONTRACT_TAIL} already exists; keeping existing ACL.`);
-    } else {
-      throw err;
+  if (contractId === undefined) {
+    console.log(
+      `Skipping KV map setup for ${CONTRACT_TAIL}: contract_id unknown on this re-run. Existing map ACL is left unchanged.`,
+    );
+  } else {
+    const acl = { readers: { only: [contractId] }, writers: { only: [contractId] } };
+    try {
+      await tenant.maps.create({
+        tail: CONTRACT_TAIL,
+        visibility: "private",
+        ...acl,
+      });
+      console.log(`Created private KV map z:...:${CONTRACT_TAIL} scoped strictly to contract ${contractId}`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/already.?exists/i.test(msg)) {
+        // Point the existing map at this contract id (needed after a re-registration).
+        await tenant.maps.update(CONTRACT_TAIL, acl);
+        console.log(`KV map ${CONTRACT_TAIL} already existed; ACL now granted to contract ${contractId}.`);
+      } else {
+        throw err;
+      }
     }
   }
 

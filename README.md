@@ -12,7 +12,7 @@ Custom furniture buyers routinely share sensitive personal data with workshops b
    - *Does the delivery require special stair/freight handling (without revealing the street address or exact floor)?*
    - *Is a progress-photo milestone (with SHA-256 hash) within the buyer's pre-approved auto-release threshold?*
 4. **Hardware-enforced zero egress**: `contract/wit/world.wit` imports only `tenant-context`, `logging`, and `kv-store` — **no HTTP interface** — so sealed customer records can never leave the enclave.
-5. **Tamper-evident Audit Trail**: Every call emits non-PII `custom` activity labels readable via `client.getAuditEvents()` to track real unique DIDs served.
+5. **Tamper-evident Audit Trail**: Every call returns non-PII `custom` activity labels, read back from the organisation activity log via `client.getActivityLog()` to count real unique DIDs served.
 
 Built by a custom furniture maker in Purwokerto, Central Java, Indonesia.
 
@@ -28,7 +28,7 @@ Built by a custom furniture maker in Purwokerto, Central Java, Indonesia.
   - `src/setup-tenant.ts` — Authenticates `T3nClient` + `TenantClient`, registers the compiled `.wasm` component, creates the contract-only private KV map, creates/reuses an organisation, and creates + funds the `MakerVault Quote Agent`.
   - `src/buyer-flow.ts` — Buyer self-call `store-profile`, `updateMemberDelegation` (`fanOutGrant<BoundGrant>`), and `forget-profile`.
   - `src/agent-qualify.ts` — Stateless agent `invoke()` using `withContractVersion` for `qualify-commission` and `verify-milestone-release`.
-  - `src/audit-telemetry.ts` — Reads real `client.getAuditEvents()` batches to report verified unique DIDs & operations.
+  - `src/audit-telemetry.ts` — Pages through the real organisation activity log (`client.getActivityLog()`), keeps MakerVault contract calls, and reports verified unique `on_behalf_of` DIDs & operations.
   - `src/server.ts` — Serves the web UI + `/api/status` + local enclave preview endpoints.
 - `web/` — Interactive browser UI showing the sealed buyer vault, delegated agent queries, zero-PII output, and real T3N audit telemetry.
 
@@ -43,6 +43,15 @@ rustup target add wasm32-wasip2
 cargo test
 cargo build --target wasm32-wasip2 --release
 # Output: target/wasm32-wasip2/release/maker_vault_contract.wasm (~207 KB)
+```
+
+A prebuilt copy of that component is committed at `artifacts/maker_vault_contract.wasm`
+(SHA-256 `9d4ea1119e55cad3453abac0d5fa08e63192e0a73ad94e8ebe02ad7b8ad8e24b`, built with rustc 1.100.1).
+The runner loads the build output under `contract/target/`, so either build it as above or copy the prebuilt file:
+
+```bash
+mkdir -p contract/target/wasm32-wasip2/release
+cp artifacts/maker_vault_contract.wasm contract/target/wasm32-wasip2/release/
 ```
 
 ### 2. Typecheck & test the Terminal 3 SDK runner
@@ -78,11 +87,12 @@ npm test
 
 ---
 
-## Honest Current Status
+## Honest Current Status (updated 20 Dec 2026)
 
-- **Completed & Verified**: Rust→WASM TEE contract compiled (`maker_vault_contract.wasm`, 207 KB), 6/6 Rust unit tests passing, TypeScript `@terminal3/t3n-sdk@5.49.0` runner typechecks cleanly with 4/4 wiring & zero-PII tests passing, interactive web UI ready.
-- **Pending Owner Action**: Claiming a personal `T3N_API_KEY` at https://go.terminal3.io/adk-community, running live testnet registration & onboarding real unique buyer DIDs, recording the live demo video, and completing X (`@terminal3io`) + Telegram (`t.me/terminal3developer`) visibility steps.
-- **Zero Fabricated Metrics**: Live DID count is honestly `0` until real users execute on Terminal 3 Testnet.
+- **Completed & verified locally**: Rust→WASM TEE contract compiled (`maker_vault_contract.wasm`, 211,410 bytes), 6/6 Rust integration tests passing, TypeScript `@terminal3/t3n-sdk@5.49.0` runner typechecks cleanly, 6/6 runner tests passing.
+- **Fixed on 20 Dec 2026**: traction telemetry previously read `client.getAuditEvents()` and looked for `pii_did` / `actor_did` fields that audit batches do not carry, so it would have reported 0 unique DIDs even after real calls. It now reads `client.getActivityLog()` (the organisation activity log that records contract dispatches and `custom` labels), pages until `next_seq` is null, filters to the MakerVault contract, and counts distinct `on_behalf_of` DIDs on successful calls. `setup:tenant` is now safe to re-run when the contract version is already registered, and it re-points an existing map ACL at the known `contract_id`.
+- **Not done**: no live Terminal 3 testnet run yet, because no `T3N_API_KEY` has been claimed. Claiming requires the owner to sign in with their own email at the Terminal 3 claim page. Live unique DID count observed: **0**.
+- **Zero fabricated metrics**: no synthetic users, DIDs, credits, or adoption are claimed anywhere in this repository.
 
 ## License
 
