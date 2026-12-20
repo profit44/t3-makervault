@@ -1,0 +1,14 @@
+{
+  "currency": "IDR",
+  "quoted_total_minor": 14500000,
+  "estimated_lead_time_days": 24,
+  "serviceable_regions": [
+    "central-java",
+    "yogyakarta",
+    "west-java"
+  ],
+  "primary_material": "teak",
+  "requires_verified_identity": true,
+  "requires_deposit_ready": true,
+  "heavy_item_kg": 75
+}

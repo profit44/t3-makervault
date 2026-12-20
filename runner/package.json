@@ -1,0 +1,27 @@
+{
+  "name": "makervault-t3n-runner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Terminal 3 ADK (@terminal3/t3n-sdk) orchestration, agent runner, and telemetry server for MakerVault",
+  "scripts": {
+    "setup:tenant": "tsx src/setup-tenant.ts",
+    "buyer:store": "tsx src/buyer-flow.ts --store",
+    "buyer:grant": "tsx src/buyer-flow.ts --grant",
+    "buyer:forget": "tsx src/buyer-flow.ts --forget",
+    "agent:qualify": "tsx src/agent-qualify.ts --qualify",
+    "agent:milestone": "tsx src/agent-qualify.ts --milestone",
+    "audit": "tsx src/audit-telemetry.ts",
+    "serve": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/sdk-wiring.test.ts"
+  },
+  "dependencies": {
+    "@terminal3/t3n-sdk": "latest"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

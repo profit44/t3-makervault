@@ -1,0 +1,35 @@
+// Host packages vendored from Terminal-3/trinity release testnet-v1.0.12
+// (host:interfaces@2.4.0 and host:tenant@2.0.0).
+package z:maker-vault@0.1.0;
+
+// tenant-base only: NO HTTP imports, so sealed buyer PII (phone, home address,
+// exact budget ceiling, identity verification) can never leave the enclave.
+world maker-vault {
+  import host:tenant/tenant-context@2.0.0;
+  import host:interfaces/logging@2.4.0;
+  import host:interfaces/kv-store@2.4.0;
+
+  export contracts;
+}
+
+interface contracts {
+  record generic-input {
+    input:        option<list<u8>>,
+    user-profile: option<list<u8>>,
+    context:      option<list<u8>>,
+  }
+
+  // Buyer saves their private commission profile. Refused on delegated calls.
+  store-profile: func(req: generic-input) -> result<list<u8>, string>;
+
+  // Delegated workshop quote agent asks privacy-preserving yes/no qualification
+  // checks about a proposed custom furniture commission. Never returns raw PII.
+  qualify-commission: func(req: generic-input) -> result<list<u8>, string>;
+
+  // Delegated milestone agent verifies whether a proof-of-work stage fits the
+  // buyer's sealed pre-approval threshold & delivery rules. Never returns raw PII.
+  verify-milestone-release: func(req: generic-input) -> result<list<u8>, string>;
+
+  // Buyer deletes their private profile (right to erasure). Refused on delegated calls.
+  forget-profile: func(req: generic-input) -> result<list<u8>, string>;
+}

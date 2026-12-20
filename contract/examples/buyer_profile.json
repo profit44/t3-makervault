@@ -1,0 +1,24 @@
+{
+  "full_name": "Rina Kartika (Sample Fictional Buyer)",
+  "whatsapp_phone": "+6281234567890",
+  "email": "rina.sample@example.com",
+  "delivery_address": {
+    "street_line": "Jl. Jenderal Sudirman No. 45, Purwokerto",
+    "city": "Purwokerto",
+    "region_code": "central-java",
+    "country_code": "ID",
+    "floor_level": 2,
+    "has_freight_elevator": false,
+    "narrow_access": false
+  },
+  "identity_verified": true,
+  "currency": "IDR",
+  "max_budget_minor": 18000000,
+  "max_stage_auto_release_minor": 6000000,
+  "deposit_ready": true,
+  "preferred_materials": [
+    "teak",
+    "mahogany"
+  ],
+  "max_lead_time_days": 30
+}

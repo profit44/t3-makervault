@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MakerVault — Confidential Custom Furniture Agent on Terminal 3 TEEs</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="badge">Terminal 3 ADK · Rust→WASM TEE Contract (wasm32-wasip2)</div>
+      <h1>MakerVault</h1>
+      <p class="subtitle">
+        Privacy-preserving AI commission qualification &amp; milestone verification for custom furniture workshops.
+        Buyers seal their phone, home address, and budget ceiling inside a Terminal 3 TEE enclave;
+        workshop agents ask yes/no questions and <strong>never see raw PII</strong>.
+      </p>
+      <div class="status-strip" id="status-strip">
+        <span class="pill" id="pill-mode">Mode: Checking runtime…</span>
+        <span class="pill" id="pill-wasm">WASM TEE Contract: z:&lt;tid&gt;:maker-vault@0.1.0</span>
+        <span class="pill" id="pill-dids">Live T3N Unique DIDs: 0 (Unconfigured)</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container grid">
+    <section class="card">
+      <h2>1. Sealed Buyer Vault (Inside T3N Enclave)</h2>
+      <p class="muted">
+        Stored via buyer self-call <code>store-profile</code> into private KV map <code>z:&lt;tid&gt;:maker-vault</code>.
+        Delegated agents are physically blocked from reading this record, and the WIT world imports <strong>no HTTP</strong>.
+      </p>
+      <div class="form-grid">
+        <label>Full Name (PII — Sealed)<input id="b-name" value="Rina Kartika (Sample Buyer)" /></label>
+        <label>WhatsApp Phone (PII — Sealed)<input id="b-phone" value="+6281234567890" /></label>
+        <label>Street Address (PII — Sealed)<input id="b-street" value="Jl. Jenderal Sudirman No. 45, Purwokerto" /></label>
+        <label>Region Code<input id="b-region" value="central-java" /></label>
+        <label>Max Budget (IDR — Sealed)<input id="b-budget" type="number" value="18000000" /></label>
+        <label>Max Stage Auto-Release (IDR — Sealed)<input id="b-stage-max" type="number" value="6000000" /></label>
+        <label>Floor Level<input id="b-floor" type="number" value="2" /></label>
+        <label>Max Lead Time (Days)<input id="b-lead" type="number" value="30" /></label>
+        <label class="check"><input id="b-kyc" type="checkbox" checked /> Identity Verified</label>
+        <label class="check"><input id="b-deposit" type="checkbox" checked /> Deposit Ready</label>
+        <label class="check"><input id="b-elevator" type="checkbox" /> Freight Elevator Available</label>
+        <label class="check"><input id="b-narrow" type="checkbox" /> Narrow Street Access</label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Delegated Workshop AI Agent Query</h2>
+      <p class="muted">
+        Buyer grants scoped Member Delegation (<code>fanOutGrant&lt;BoundGrant&gt;</code>) ONLY for
+        <code>qualify-commission</code> and <code>verify-milestone-release</code>.
+      </p>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="qualify">qualify-commission</button>
+        <button class="tab" data-tab="milestone">verify-milestone-release</button>
+      </div>
+
+      <div id="panel-qualify" class="form-grid">
+        <label>Quoted Price (IDR)<input id="q-price" type="number" value="14500000" /></label>
+        <label>Lead Time (Days)<input id="q-lead" type="number" value="24" /></label>
+        <label>Primary Material<input id="q-mat" value="teak" /></label>
+        <label>Item Weight (kg)<input id="q-kg" type="number" value="75" /></label>
+        <label>Serviceable Regions (comma-separated)<input id="q-regions" value="central-java,yogyakarta,west-java" /></label>
+        <label class="check"><input id="q-kyc" type="checkbox" checked /> Requires Verified Identity</label>
+        <label class="check"><input id="q-dep" type="checkbox" checked /> Requires Deposit Ready</label>
+      </div>
+
+      <div id="panel-milestone" class="form-grid hidden">
+        <label>Stage Amount (IDR)<input id="m-amount" type="number" value="5000000" /></label>
+        <label>Stage Index<input id="m-idx" type="number" value="2" /></label>
+        <label>Total Stages<input id="m-total" type="number" value="3" /></label>
+        <label>Progress Photo SHA-256 (64 hex)<input id="m-sha" value="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" /></label>
+        <label class="check"><input id="m-kyc" type="checkbox" checked /> Requires Verified Identity</label>
+      </div>
+
+      <button id="run-btn" class="primary">Run Enclave Check (Zero-PII Output)</button>
+
+      <div class="output-box">
+        <div class="output-head">
+          <span>Agent Receives (Strictly Zero PII)</span>
+          <span id="pii-badge" class="ok">0 PII fields leaked</span>
+        </div>
+        <pre id="verdict-out">Click "Run Enclave Check" to inspect the exact boolean verdict returned by the TEE contract.</pre>
+      </div>
+    </section>
+
+    <section class="card full">
+      <h2>3. Real T3N Traction &amp; Audit Telemetry (Honest Live Status)</h2>
+      <p class="muted" id="telemetry-note">
+        Real adoption metrics are read directly from Terminal 3 via <code>client.getAuditEvents()</code>.
+        No synthetic users, DIDs, or credits are ever displayed.
+      </p>
+      <div class="metrics">
+        <div class="metric"><span class="m-label">Unique DIDs Served</span><strong id="m-dids">0</strong></div>
+        <div class="metric"><span class="m-label">Audit Batches</span><strong id="m-batches">0</strong></div>
+        <div class="metric"><span class="m-label">Total Audit Events</span><strong id="m-events">0</strong></div>
+        <div class="metric"><span class="m-label">Compiled WASM Size</span><strong id="m-wasm">207 KB</strong></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container footer">
+    <p>Built by Bambang Bayu Aji (Custom Furniture Maker, Purwokerto) · Powered by Terminal 3 ADK (<code>@terminal3/t3n-sdk</code> + Rust <code>wasm32-wasip2</code>)</p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

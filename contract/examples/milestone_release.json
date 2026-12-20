@@ -1,0 +1,8 @@
+{
+  "currency": "IDR",
+  "stage_amount_minor": 5000000,
+  "proof_photo_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stage_index": 2,
+  "total_stages": 3,
+  "requires_verified_identity": true
+}
