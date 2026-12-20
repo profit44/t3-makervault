@@ -46,10 +46,10 @@ interface ActivityLogReader {
   }>;
 }
 
-/** Keep only entries produced by the MakerVault contract. */
+/** Keep only entries produced by the MakerVault contract (strictly matching :${CONTRACT_TAIL}). */
 export function isMakerVaultEntry(entry: Pick<ActivityRow, "contract" | "custom">): boolean {
   const contract = entry.contract ?? "";
-  return contract.endsWith(`:${CONTRACT_TAIL}`) || Boolean(entry.custom && entry.custom.vault_op);
+  return contract.endsWith(`:${CONTRACT_TAIL}`);
 }
 
 /**

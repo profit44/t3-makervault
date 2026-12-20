@@ -103,6 +103,7 @@ test("activity-log telemetry counts only MakerVault calls and distinct on_behalf
       row({ seq_no: 3, on_behalf_of: "did:t3n:buyer-b" }),
       row({ seq_no: 4, on_behalf_of: "did:t3n:buyer-c", outcome: "denied" }),
       row({ seq_no: 5, contract: "tee:user/contracts", function: "user-upsert", on_behalf_of: "did:t3n:other" }),
+      row({ seq_no: 6, contract: "z:tenant:vault", function: "check", on_behalf_of: "did:t3n:other-sample", custom: { vault_op: "check" } }),
     ],
     "testnet",
   );

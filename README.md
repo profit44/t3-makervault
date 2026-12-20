@@ -87,11 +87,15 @@ npm test
 
 ---
 
-## Honest Current Status (updated 20 Dec 2026)
+## Honest Current Status (updated 20 Dec 2026, WIB)
 
-- **Completed & verified locally**: Rust→WASM TEE contract compiled (`maker_vault_contract.wasm`, 211,410 bytes), 6/6 Rust integration tests passing, TypeScript `@terminal3/t3n-sdk@5.49.0` runner typechecks cleanly, 6/6 runner tests passing.
-- **Fixed on 20 Dec 2026**: traction telemetry previously read `client.getAuditEvents()` and looked for `pii_did` / `actor_did` fields that audit batches do not carry, so it would have reported 0 unique DIDs even after real calls. It now reads `client.getActivityLog()` (the organisation activity log that records contract dispatches and `custom` labels), pages until `next_seq` is null, filters to the MakerVault contract, and counts distinct `on_behalf_of` DIDs on successful calls. `setup:tenant` is now safe to re-run when the contract version is already registered, and it re-points an existing map ACL at the known `contract_id`.
-- **Not done**: no live Terminal 3 testnet run yet, because no `T3N_API_KEY` has been claimed. Claiming requires the owner to sign in with their own email at the Terminal 3 claim page. Live unique DID count observed: **0**.
+- **Completed & verified locally**: Rust→WASM TEE contract compiled (`maker_vault_contract.wasm`, 211,410 bytes), 6/6 Rust unit/integration tests passing, TypeScript `@terminal3/t3n-sdk@5.49.0` runner typechecks cleanly, 6/6 runner tests passing.
+- **Completed live on Terminal 3 Testnet (developer self-test, 20 Dec 2026 WIB)**:
+  - Registered `z:5260b4fd9ffef0944885a4e340146240d5479b92:maker-vault@0.1.0` as `contract_id=1328` with its own private KV map scoped strictly to contract `1328`.
+  - Reused existing organisation `did:t3n:b0c539156045820243d36abb72ba5e971656a32e` and agent `Vault Checker` (`did:t3n:0439a6fc502e912e30c0310fdf501be6f8037f50`).
+  - Executed `store-profile` (`{ "stored": true }`), scoped delegation to `[qualify-commission, verify-milestone-release]`, `qualify-commission` (`qualified: true`, `requires_special_freight: true`, 7/7 boolean checks `true`, zero buyer PII), and `verify-milestone-release` (`eligible_for_auto_release: true`, 4/4 boolean checks `true`, zero buyer PII).
+  - Read live organisation activity log via `npm run audit`: **5** MakerVault calls (**3** `success`, **2** `denied` due to `insufficient_credit` before agent top-up), **1** unique `on_behalf_of` DID (the developer's own tenant DID — self-test only). **Real outside users: 0.**
+- **Telemetry filter fix (20 Dec 2026)**: `isMakerVaultEntry()` in `runner/src/audit-telemetry.ts` now strictly matches `contract.endsWith(":maker-vault")` so calls to other contracts that emit `custom.vault_op` (such as the Get Started `:vault` sample) are never counted in MakerVault telemetry.
 - **Zero fabricated metrics**: no synthetic users, DIDs, credits, or adoption are claimed anywhere in this repository.
 
 ## License

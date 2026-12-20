@@ -6,7 +6,7 @@
 - **Required submission items** (re-checked on the DoraHacks page, 20 Dec 2026): GitHub/GitLab/Bitbucket link, Demo Video
 - **Judging Weight**: Traction **80%** (T3 credits consumed across unique DIDs + real dashboard/analytics proof) · Visibility **20%** (follow Terminal 3 on X, participate in the Developer TG group, social impressions & engagement tagging `@terminal3io`)
 - **Organizer note**: the page says bounty hunters and anyone who just spams AI-built projects should not participate.
-- **Submission status**: **NOT SUBMITTED.** The entry is not perfect yet (no live testnet run, 0 unique DIDs, no live demo video).
+- **Submission status**: **NOT SUBMITTED.** Live testnet developer self-test is verified, but real outside user traction (0 outside users), public demo video, and visibility requirements are still incomplete.
 
 ---
 
@@ -15,7 +15,7 @@
 - **Name**: MakerVault
 - **Tagline**: Confidential AI commission & milestone agent for custom furniture workshops, powered by Terminal 3 TEEs.
 - **GitHub Repo**: https://github.com/profit44/t3-makervault
-- **Demo Video (required)**: not recorded yet as a live video. A local-only screen recording exists on the build machine at `/workspace/t3-makervault-demo/makervault-local-demo-NOT-live-t3n.mp4` (about 100 s). It is labeled "LOCAL RUN ONLY - NOT a live Terminal 3 testnet run" and is **not uploaded anywhere**. It should not be presented as proof of live usage.
+- **Demo Video (required)**: Not uploaded publicly yet. A local recording of the live Terminal 3 testnet dashboard self-test exists on the build machine at `/workspace/t3-makervault-demo/makervault-live-testnet-self-test.mp4` (35 s, 789 KB), clearly labeled as `1 developer DID (self-test), 0 outside users`.
 
 ## Description
 
@@ -25,7 +25,7 @@ Custom furniture workshops handle high-value, made-to-order commissions where bu
 - **Self-only buyer vault**: Buyers call `store-profile` directly into a contract-only private KV map; `store-profile` and `forget-profile` refuse delegated calls, and the WIT world imports only `tenant-context`, `logging`, and `kv-store` (no HTTP).
 - **Scoped Member Delegation**: Buyers use `updateMemberDelegation` (`fanOutGrant<BoundGrant>`) to delegate only `qualify-commission` and `verify-milestone-release`.
 - **Stateless Agent Execution**: The workshop agent invokes the contract via `invoke()` with its own agent API key and receives boolean verdicts (`qualified`, `requires_special_freight`, `eligible_for_auto_release`).
-- **Audit & traction dashboard**: Reads `client.getActivityLog()` (Terminal 3 organisation activity log) and counts distinct `on_behalf_of` DIDs on successful MakerVault calls.
+- **Audit & traction dashboard**: Reads `client.getActivityLog()` (Terminal 3 organisation activity log), strictly filtered to `:maker-vault`, and counts distinct `on_behalf_of` DIDs on successful MakerVault calls.
 
 ## Status as of 20 Dec 2026 (WIB)
 
@@ -33,26 +33,29 @@ Custom furniture workshops handle high-value, made-to-order commissions where bu
 | --- | --- |
 | Public repository | https://github.com/profit44/t3-makervault |
 | Rust contract tests | 6/6 passing (`cargo test`) |
-| Runner typecheck | clean |
-| Runner tests | 6/6 passing (4 previous + 2 new telemetry tests) |
+| Runner typecheck | clean (`tsc --noEmit`) |
+| Runner tests | 6/6 passing |
 | Compiled WASM | 211,410 bytes, committed at `artifacts/maker_vault_contract.wasm` |
-| Terminal 3 developer key | Not claimed. Claim requires the owner to sign in with their own email. |
-| Live Terminal 3 testnet run | **Not run** |
-| Unique DIDs observed on Terminal 3 | **0** (no live run has happened) |
+| Live Terminal 3 Testnet contract | Registered `z:5260b4fd9ffef0944885a4e340146240d5479b92:maker-vault@0.1.0` as `contract_id=1328` with private KV map |
+| Live `store-profile` + `grant` | Verified (`seq_no=510548`, `{ "stored": true }`; scoped grant to 2 read-only verdict functions) |
+| Live `qualify-commission` | Verified (`seq_no=510578`, `qualified: true`, `requires_special_freight: true`, zero buyer PII) |
+| Live `verify-milestone-release` | Verified (`seq_no=510599`, `eligible_for_auto_release: true`, zero buyer PII) |
+| Live activity log (MakerVault-only) | 5 total calls (3 `success`, 2 `denied` from `insufficient_credit` before top-up) |
+| Unique DIDs observed on Terminal 3 | **1** (developer's own tenant DID — self-test only) |
 | Real outside users | **0** |
-| Live demo video | Not recorded |
-| Local-only demo recording | `/workspace/t3-makervault-demo/makervault-local-demo-NOT-live-t3n.mp4` (local, not uploaded) |
-| DoraHacks submission | Not submitted |
+| Local live-testnet self-test video | `/workspace/t3-makervault-demo/makervault-live-testnet-self-test.mp4` (35 s, not uploaded) |
+| DoraHacks submission | **Not submitted** |
 
 ## Fixes made on 20 Dec 2026
 
-1. **Telemetry read the wrong Terminal 3 log.** `audit-telemetry.ts` used `client.getAuditEvents()` and looked for `pii_did` / `actor_did` on audit batches. Those batches carry `subject` / `actor` inside `events`, and MakerVault's contract does not emit `logging::audit` events, so the dashboard would have shown 0 unique DIDs even after real calls. It now pages `client.getActivityLog()` until `next_seq` is null, keeps only MakerVault contract entries, and counts distinct `on_behalf_of` DIDs on successful calls. The dashboard labels were updated to match.
-2. **`setup:tenant` failed on a re-run.** Re-registering the same version returns "not higher than current version". Setup now treats that as already registered, and when the `contract_id` is known it re-points an existing map's readers/writers to it, as the Terminal 3 docs recommend.
+1. **Telemetry read the wrong Terminal 3 log.** `audit-telemetry.ts` previously used `client.getAuditEvents()`; updated to page `client.getActivityLog()` until `next_seq` is null and count distinct `on_behalf_of` DIDs on successful calls.
+2. **Telemetry filter leaked other contracts with `custom.vault_op`.** During the live testnet run, entries from the Get Started `:vault` sample contract were included because `isMakerVaultEntry` matched `entry.custom.vault_op`. Tightened `isMakerVaultEntry` to match `contract.endsWith(":maker-vault")` strictly and added a regression test.
+3. **`setup:tenant` idempotency.** Re-running when a contract version is already registered no longer crashes, and existing map ACLs are updated when `contract_id` is known.
 
 ## Pre-Submission Blockers (must be complete before submitting)
 
-1. [ ] Owner claims a personal Terminal 3 developer key & test credits (sign in with own email at https://www.terminal3.io/claim-page) and stores it only in `runner/.env`, never in chat or GitHub
-2. [ ] Run `npm run setup:tenant`, `buyer:store`, `buyer:grant`, `agent:qualify`, `agent:milestone`, and `audit` live on T3N Testnet, and fix anything that fails
-3. [ ] Real outside buyers use MakerVault with their own DIDs — **80% of score**. A developer self-test is not adoption.
-4. [ ] Record a live demo video showing real T3N calls and the live activity-log dashboard
-5. [ ] Visibility steps (follow on X, Developer TG, genuine posts tagging `@terminal3io`) — **20% of score**; posts need the owner's own action
+1. [x] Owner claims a personal Terminal 3 developer key & test credits (stored locally only, never committed)
+2. [x] Run `setup:tenant`, `buyer:store`, `buyer:grant`, `agent:qualify`, `agent:milestone`, and `audit` live on T3N Testnet and fix defects found
+3. [ ] Real outside buyers use MakerVault with their own DIDs — **80% of score**. A developer self-test (1 DID) is not outside adoption.
+4. [ ] Public Demo Video link (required by DoraHacks) showing real usage once ready
+5. [ ] Visibility steps (follow Terminal 3 on X, Developer TG group, genuine posts tagging `@terminal3io`) — **20% of score**; posts require the owner's own action
